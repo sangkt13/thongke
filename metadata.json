@@ -1,0 +1,5 @@
+{
+  "name": "Copy of MedStat APA Exporter",
+  "description": "Ứng dụng phân tích thống kê y học mô tả và xuất báo cáo Word chuẩn định dạng APA 7. Hỗ trợ tính toán Mean, SD, Tần suất và kiểm định cơ bản.",
+  "requestFramePermissions": []
+}
