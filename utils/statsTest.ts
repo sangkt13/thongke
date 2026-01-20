@@ -70,22 +70,28 @@ export const calculateChiSquare = (observed: number[][]): { p: number, method: s
 
 // --- Regression ---
 
-// Helper to convert single value based on config
+// Improved helper: Prioritize Config Mappings > Raw Number > Parsed Number
 const getMappedValue = (val: string | number, varName: string, configs: Record<string, VariableConfig>): number | null => {
+    const config = configs[varName];
+    
+    // 1. Check strict mapping first (convert val to string key)
+    if (config && config.values) {
+        const key = String(val);
+        if (config.values[key] !== undefined) {
+            return config.values[key];
+        }
+    }
+
+    // 2. If no mapping exists for this specific value, and it is already a number, use it.
     if (typeof val === 'number') return val;
     
-    // Check config for mapping
-    const config = configs[varName];
-    if (config && config.values && config.values[val] !== undefined) {
-        return config.values[val];
+    // 3. Fallback: try parsing string as float (handles "12.5" or "12,5")
+    const f = parseFloat(String(val).replace(',', '.'));
+    if (!isNaN(f) && isFinite(f)) {
+        return f;
     }
     
-    // Fallback: parse float if possible
-    if (!isNaN(parseFloat(String(val)))) {
-        return parseFloat(String(val));
-    }
-    
-    return null; // Cannot convert
+    return null; // Cannot convert to number
 };
 
 export const performMultivariableRegression = (
@@ -93,12 +99,11 @@ export const performMultivariableRegression = (
   dependentVar: string,
   independentVars: string[],
   polynomialDegrees: Record<string, number> = {},
-  variableConfigs: Record<string, VariableConfig> = {} // Changed to full config map
+  variableConfigs: Record<string, VariableConfig> = {} 
 ): RegressionModelSummary | null => {
   
   // 1. Prepare Matrix Data (X and Y) with Encoding
-  // Filter rows where any involved variable is missing/non-numeric (after mapping)
-  const validData: number[][] = []; // Stores converted numeric row data: [Y, X1, X2...]
+  const validData: number[][] = []; // [Y, X1, X2...]
   
   for (const row of data) {
       let isValidRow = true;
@@ -131,6 +136,7 @@ export const performMultivariableRegression = (
       }
   }
 
+  // Need at least k+2 rows for valid regression with intercept
   if (validData.length < independentVars.length + 2) return null;
 
   const N = validData.length;
